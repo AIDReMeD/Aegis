@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A0908">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AEGIS">
+<title>AEGIS — Guardian of Disaster</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: sobre, grave, une salle de veille la nuit
+   IDEA: un tableau de vigie — un seul chiffre, six regards
+   PICTURE: le score AEGIS en grand, l'oracle réel distingué des oracles non branchés
+   COLOUR and TYPE: obsidienne, bronze, or ; Cormorant pour les chiffres, IBM Plex pour le reste
+   LAYOUT: une colonne mobile, sections empilées, actions à 44px */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{--bg:#0A0908;--p1:#151310;--p2:#1C1914;--bronze:#9C7A3C;--gold:#D4AF6A;--ash:#9A9285;--ink:#ECE4D3;--ok:#6B8E78;--warn:#D4AF6A;--bad:#B23A2E;--line:#3A3528;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+.small{font-size:13px;color:var(--ash)}
+a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.mark{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--bronze)}.mark b{color:var(--gold)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px;animation:pl 2s infinite}
+.dot.vigilance{background:var(--warn)}.dot.alerte{background:var(--bad);animation-duration:.8s}
+@keyframes pl{50%{opacity:.35}}
+.clock{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ash)}
+</style>
+<header class="top">
+  <div class="mark">GOD · <b>AEGIS</b></div>
+  <div class="clock"><span class="dot" id="dot"></span><span id="clock"></span></div>
+</header>
+
+<style>
+.hero{text-align:center;padding:26px 12px 20px}
+.hero h1{margin:0;font:600 clamp(80px,26vw,112px)/1 'Cormorant Garamond',serif;color:var(--ash);transition:color .4s}
+.hero h1.stable{color:var(--ok)}.hero h1.vigilance{color:var(--warn)}.hero h1.alerte{color:var(--bad)}
+.hero p{margin:6px 0 0;font-style:italic}
+.subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.sub{background:var(--p1);border:1px solid var(--line);border-radius:6px;padding:10px;text-align:left}
+.sub span{display:block;font-size:13px;color:var(--ash)}
+.sub strong{font:500 22px 'IBM Plex Mono',monospace}
+</style>
+<section class="hero">
+  <h1 id="score">—</h1>
+  <p id="status">Aucun oracle branché</p>
+  <div class="subs">
+    <div class="sub"><span>Immédiat</span><strong id="imm">—</strong></div>
+    <div class="sub"><span>Fond</span><strong id="fond">—</strong></div>
+  </div>
+</section>
+
+<style>
+h2{font:600 24px/1.1 'Cormorant Garamond',serif;margin:28px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.or{background:var(--p1);border:1px solid var(--line);border-radius:6px;padding:10px 6px;text-align:center}
+.or.live{border-color:var(--gold)}
+.or .n{font:500 11px 'IBM Plex Mono',monospace;color:var(--bronze);overflow-wrap:anywhere}
+.or .v{font:600 28px/1.1 'Cormorant Garamond',serif;color:var(--gold)}
+.or .t{font-size:11px;color:var(--ash)}
+</style>
+<h2>Les six oracles</h2>
+<div class="grid" id="oracles"></div>
+<p class="small">Seul VERITY lit de vraies données. Les autres attendent d'être branchés.</p>
+
+<style>
+.panel{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:10px}
+.row{display:flex;gap:8px}
+input[type=email],input[type=password],input[type=text]{flex:1;min-height:44px;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 12px;font-size:16px}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--bronze);background:var(--bronze);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5}
+.list{list-style:none;margin:12px 0 0;padding:0}
+.list li{border-top:1px solid var(--line);padding:10px 0}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mail{overflow-wrap:anywhere;font-weight:500}
+.x{background:none;border:0;color:var(--ash);font-size:20px;min-width:44px;min-height:44px;cursor:pointer}
+.res{font-size:13px;color:var(--ash);margin-top:4px}
+.br{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 0;min-height:44px}
+.br input{width:20px;height:20px;accent-color:var(--ok)}
+.br.done span{text-decoration:line-through;color:var(--ash)}
+.pw{margin-top:8px;font-size:14px}
+.pw.bad{color:#E07A6E}.pw.good{color:var(--ok)}
+</style>
+<h2>VERITY · ton exposition</h2>
+<div class="panel">
+  <form class="row" id="mailForm">
+    <input type="email" id="mailIn" placeholder="ton.adresse@exemple.com" autocomplete="email" required>
+    <button class="btn" type="submit">Ajouter</button>
+  </form>
+  <ul class="list" id="mails"></ul>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" id="scanBtn" type="button" style="flex:1">Analyser mes adresses</button>
+  </div>
+  <p class="small">Chaque fuite cochée « traitée » (mot de passe changé, double authentification activée) sort du score. Les adresses restent sur ce téléphone et ne partent qu'à XposedOrNot, au moment de l'analyse.</p>
+</div>
+
+<div class="panel">
+  <form class="row" id="pwForm">
+    <input type="password" id="pwIn" placeholder="Tester un mot de passe" autocomplete="off" required>
+    <button class="btn" type="submit">Tester</button>
+  </form>
+  <div class="pw" id="pwOut"></div>
+  <p class="small" id="pwCount" hidden></p>
+  <button class="btn ghost" id="pwReset" type="button" hidden>J'ai changé ces mots de passe</button>
+  <p class="small">Le mot de passe est haché sur le téléphone ; seuls 5 caractères de l'empreinte sont envoyés. Il n'est jamais enregistré.</p>
+</div>
+
+<style>
+.set{display:grid;gap:14px}
+.set label{display:grid;gap:4px;font-size:14px}
+.set output{font:500 14px 'IBM Plex Mono',monospace;color:var(--gold)}
+input[type=range]{width:100%;accent-color:var(--bronze);min-height:32px}
+.tog{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.tog input{width:22px;height:22px;accent-color:var(--bronze)}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.log time{font-family:'IBM Plex Mono',monospace;color:var(--ash)}
+footer{margin-top:28px;font-size:13px;color:var(--ash)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--bronze);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;display:none;max-width:90vw}
+</style>
+<h2>Moteur de fusion</h2>
+<div class="panel set">
+  <label>Seuil de déclenchement <output id="thV">50</output><input type="range" id="th" min="0" max="100" value="50"></label>
+  <label>Vitesse de montée <output id="riV">7</output><input type="range" id="ri" min="1" max="10" value="7"></label>
+  <label>Vitesse de descente <output id="faV">2</output><input type="range" id="fa" min="1" max="10" value="2"></label>
+  <div class="tog"><span>Mode démo (signaux simulés pour les 5 autres oracles)</span><input type="checkbox" id="demo"></div>
+</div>
+
+<h2>Journal</h2>
+<div class="panel"><ul class="log" id="log"><li><time>—</time><span>Rien encore.</span></li></ul></div>
+
+<footer>Données de fuite : <a href="https://xposedornot.com" rel="noopener">XposedOrNot</a> · mots de passe : <a href="https://haveibeenpwned.com" rel="noopener">Have I Been Pwned</a> (Pwned Passwords).</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+// ---------- utilitaires ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastT;
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600); };
+const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+// ---------- état ----------
+// mails: [{email, checkedAt, error, breaches:[{name, done}]}]
+let mails = load('aegis.mails', []);
+let pwHits = load('aegis.pwHits', 0); // nb de mots de passe testés trouvés dans des fuites (aucun mot de passe stocké)
+let log = load('aegis.log', []);
+const params = load('aegis.params', { th: 50, ri: 7, fa: 2, demo: false });
+
+const ORACLES = [
+  { k: 'sentinelle', n: 'SENTINELLE', g: 'imm', w: .40 },
+  { k: 'argus', n: 'ARGUS', g: 'imm', w: .35 },
+  { k: 'athena', n: 'ATHÉNA', g: 'imm', w: .25 },
+  { k: 'cassandra', n: 'CASSANDRA', g: 'fond', w: .40 },
+  { k: 'oracle', n: 'ORACLE', g: 'fond', w: .30 },
+  { k: 'verity', n: 'VERITY', g: 'fond', w: .30 },
+];
+const demoScores = {}; // score simulé par oracle (mode démo seulement)
+let alpha = .3;
+
+function addLog(msg) {
+  log.unshift({ ts: Date.now(), msg });
+  log = log.slice(0, 40);
+  save('aegis.log', log);
+  renderLog();
+}
+
+// ---------- VERITY : score réel ----------
+function verityScore() {
+  const checked = mails.filter(m => m.checkedAt && !m.error);
+  if (!checked.length && !pwHits) return null;
+  const open = checked.reduce((n, m) => n + m.breaches.filter(b => !b.done).length, 0);
+  const mailPart = Math.min(60, open * 7);   // 7 points par fuite non traitée, plafonné à 60
+  const pwPart = Math.min(40, pwHits * 35);  // un mot de passe compromis suffit à passer en vigilance
+  return Math.min(100, mailPart + pwPart);
+}
+
+function oracleScore(o) {
+  if (o.k === 'verity') return verityScore();
+  return params.demo ? (demoScores[o.k] ?? null) : null;
+}
+
+// ---------- fusion ----------
+function group(g) {
+  let s = 0, w = 0;
+  for (const o of ORACLES) {
+    if (o.g !== g) continue;
+    const v = oracleScore(o);
+    if (v == null) continue;
+    s += v * o.w; w += o.w;
+  }
+  return w ? Math.round(s / w) : null; // poids renormalisés sur les oracles branchés
+}
+
+function tick() {
+  const imm = group('imm'), fond = group('fond');
+  const target = imm != null && imm > params.th ? .88 : .3;
+  const up = .05 + params.ri / 10 * .55, down = .01 + params.fa / 10 * .14;
+  alpha = target > alpha ? Math.min(target, alpha + up) : Math.max(target, alpha - down);
+
+  let score = null;
+  if (imm != null && fond != null) score = Math.round(alpha * imm + (1 - alpha) * fond);
+  else score = imm ?? fond;
+
+  const st = score == null ? '' : score < 34 ? 'stable' : score < 67 ? 'vigilance' : 'alerte';
+  const label = { '': 'Aucun oracle branché', stable: 'Posture stable', vigilance: 'Vigilance accrue', alerte: 'Alerte active' }[st];
+  const h = $('score');
+  h.textContent = score ?? '—';
+  h.className = st;
+  $('status').textContent = label;
+  $('imm').textContent = imm ?? '—';
+  $('fond').textContent = fond ?? '—';
+  $('dot').className = 'dot ' + st;
+}
+
+function renderOracles() {
+  $('oracles').innerHTML = ORACLES.map(o => {
+    const v = oracleScore(o);
+    const live = o.k === 'verity';
+    const tag = live ? 'réel' : params.demo ? 'simulé' : 'non branché';
+    return `<div class="or ${live ? 'live' : ''}"><div class="n">${o.n}</div><div class="v">${v ?? '—'}</div><div class="t">${tag}</div></div>`;
+  }).join('');
+}
+
+function renderMails() {
+  const ul = $('mails');
+  if (!mails.length) { ul.innerHTML = '<li class="small">Ajoute une ou plusieurs de tes adresses e-mail.</li>'; return; }
+  ul.innerHTML = mails.map((m, i) => {
+    let body;
+    if (m.error) body = `<div class="res">${esc(m.error)}</div>`;
+    else if (!m.checkedAt) body = '<div class="res">Pas encore analysée.</div>';
+    else if (!m.breaches.length) body = `<div class="res">Aucune fuite connue · vérifié à ${hhmm(m.checkedAt)}</div>`;
+    else body = `<div class="res">${m.breaches.length} fuite(s) · vérifié à ${hhmm(m.checkedAt)}</div>` +
+      m.breaches.map((b, j) => `<label class="br ${b.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" data-j="${j}" ${b.done ? 'checked' : ''}><span>${esc(b.name)}</span></label>`).join('');
+    return `<li><div class="lh"><span class="mail">${esc(m.email)}</span><button class="x" data-del="${i}" aria-label="Retirer">×</button></div>${body}</li>`;
+  }).join('');
+}
+
+function renderLog() {
+  $('log').innerHTML = log.length
+    ? log.slice(0, 15).map(l => `<li><time>${hhmm(l.ts)}</time><span>${esc(l.msg)}</span></li>`).join('')
+    : '<li><time>—</time><span>Rien encore.</span></li>';
+}
+
+function renderAll() {
+  renderOracles(); renderMails(); tick();
+  $('pwCount').hidden = $('pwReset').hidden = !pwHits;
+  $('pwCount').textContent = `${pwHits} mot(s) de passe compromis compté(s) dans le score.`;
+}
+
+// ---------- XposedOrNot : fuites par adresse ----------
+async function checkMail(m) {
+  try {
+    const r = await fetch('https://api.xposedornot.com/v1/check-email/' + encodeURIComponent(m.email));
+    if (r.status === 404) { m.breaches = []; m.error = null; m.checkedAt = Date.now(); return; }
+    if (r.status === 429) throw new Error('Trop de requêtes, réessaie dans une minute.');
+    if (!r.ok) throw new Error('Service indisponible (' + r.status + ').');
+    const data = await r.json();
+    if (data.Error) { m.breaches = []; m.error = null; m.checkedAt = Date.now(); return; }
+    const names = [...new Set((data.breaches || []).flat().filter(Boolean))];
+    const prev = new Map((m.breaches || []).map(b => [b.name, b.done]));
+    m.breaches = names.map(name => ({ name, done: prev.get(name) || false })); // garde les fuites déjà traitées
+    m.error = null; m.checkedAt = Date.now();
+  } catch (e) {
+    m.error = e instanceof TypeError
+      ? 'Connexion refusée. Cette page ne peut pas joindre Internet ici : ouvre la version hébergée.'
+      : e.message;
+  }
+}
+
+$('mailForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('mailIn').value.trim().toLowerCase();
+  if (!v || mails.some(m => m.email === v)) { toast('Adresse déjà présente'); return; }
+  mails.push({ email: v, checkedAt: null, error: null, breaches: [] });
+  save('aegis.mails', mails);
+  $('mailIn').value = '';
+  renderAll();
+});
+
+$('mails').addEventListener('click', e => {
+  const d = e.target.dataset.del;
+  if (d == null) return;
+  mails.splice(+d, 1);
+  save('aegis.mails', mails);
+  renderAll();
+});
+
+$('mails').addEventListener('change', e => {
+  const { i, j } = e.target.dataset;
+  if (i == null) return;
+  const b = mails[+i].breaches[+j];
+  b.done = e.target.checked;
+  save('aegis.mails', mails);
+  addLog(`VERITY : fuite ${b.name} ${b.done ? 'marquée traitée' : 'rouverte'}`);
+  renderAll();
+});
+
+$('scanBtn').addEventListener('click', async () => {
+  if (!mails.length) { toast('Ajoute d’abord une adresse'); return; }
+  const btn = $('scanBtn');
+  btn.disabled = true;
+  for (let i = 0; i < mails.length; i++) {
+    btn.textContent = `Analyse ${i + 1}/${mails.length}…`;
+    await checkMail(mails[i]);
+    renderAll();
+    if (i < mails.length - 1) await sleep(700); // limite du service : 2 requêtes par seconde
+  }
+  save('aegis.mails', mails);
+  const open = mails.reduce((n, m) => n + (m.error ? 0 : m.breaches.filter(b => !b.done).length), 0);
+  const errs = mails.filter(m => m.error).length;
+  addLog(errs ? `VERITY : analyse incomplète (${errs} erreur(s))` : `VERITY : ${open} fuite(s) non traitée(s)`);
+  btn.disabled = false;
+  btn.textContent = 'Analyser mes adresses';
+});
+
+// ---------- Pwned Passwords : k-anonymat ----------
+async function sha1Hex(s) {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('pwIn').value;
+  $('pwIn').value = '';
+  const out = $('pwOut');
+  out.className = 'pw'; out.textContent = 'Vérification…';
+  try {
+    const h = await sha1Hex(pw);
+    const r = await fetch('https://api.pwnedpasswords.com/range/' + h.slice(0, 5), { headers: { 'Add-Padding': 'true' } });
+    if (!r.ok) throw new Error('Service indisponible (' + r.status + ').');
+    const line = (await r.text()).split('\n').find(l => l.startsWith(h.slice(5)));
+    const count = line ? parseInt(line.split(':')[1], 10) : 0;
+    if (count > 0) {
+      pwHits += 1; save('aegis.pwHits', pwHits);
+      out.className = 'pw bad';
+      out.textContent = `Compromis : vu ${count.toLocaleString('fr-FR')} fois dans des fuites. Change-le partout où tu l'utilises.`;
+      addLog('VERITY : un mot de passe testé est compromis');
+    } else {
+      out.className = 'pw good';
+      out.textContent = 'Absent des fuites connues. Ce n’est pas une garantie de solidité.';
+      addLog('VERITY : mot de passe testé, absent des fuites');
+    }
+  } catch (err) {
+    out.className = 'pw bad';
+    out.textContent = err instanceof TypeError
+      ? 'Connexion refusée. Cette page ne peut pas joindre Internet ici : ouvre la version hébergée.'
+      : err.message;
+  }
+  renderAll();
+});
+
+// ---------- réglages ----------
+for (const [id, key] of [['th', 'th'], ['ri', 'ri'], ['fa', 'fa']]) {
+  const el = $(id);
+  el.value = params[key]; $(id + 'V').textContent = params[key];
+  el.addEventListener('input', () => { params[key] = +el.value; $(id + 'V').textContent = el.value; save('aegis.params', params); });
+}
+$('demo').checked = params.demo;
+$('demo').addEventListener('change', e => {
+  params.demo = e.target.checked; save('aegis.params', params);
+  addLog(params.demo ? 'Mode démo activé' : 'Mode démo désactivé');
+  renderAll();
+});
+
+// réinitialiser le compteur de mots de passe compromis (après les avoir changés)
+$('pwReset').addEventListener('click', () => {
+  pwHits = 0; save('aegis.pwHits', 0);
+  $('pwOut').textContent = '';
+  addLog('VERITY : mots de passe compromis marqués changés');
+  renderAll();
+});
+
+// ---------- boucles ----------
+const clock = () => $('clock').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+clock(); setInterval(clock, 10000);
+setInterval(tick, 300);
+setInterval(() => {
+  if (!params.demo) return;
+  const o = ORACLES.filter(x => x.k !== 'verity')[Math.floor(Math.random() * 5)];
+  demoScores[o.k] = 15 + Math.floor(Math.random() * 70);
+  renderOracles();
+}, 6000);
+
+renderAll(); renderLog();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
